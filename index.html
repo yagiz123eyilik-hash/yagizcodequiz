@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Programlama Temelleri Quiz - Yago</title>
+<style>
+  :root{
+    --bg:#0b0b0d;
+    --card:#0f1720;
+    --muted:#9aa3ad;
+    --accent:#60a5fa;
+    --correct:#16a34a;
+    --wrong:#ef4444;
+    --glass: rgba(255,255,255,0.03);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;font-family:Inter, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+  body{
+    margin:0;
+    background: linear-gradient(180deg, #050509 0%, #0b0b0d 100%);
+    color:#e6eef6;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+  .container{
+    width:100%;
+    max-width:920px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:var(--radius);
+    box-shadow: 0 10px 30px rgba(3,7,18,0.7);
+    padding:20px;
+    overflow:hidden;
+  }
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:12px;
+  }
+  header h1{margin:0;font-size:18px;letter-spacing:0.2px}
+  .meta{color:var(--muted);font-size:13px}
+  .card{
+    background:var(--card);
+    border-radius:12px;
+    padding:16px;
+    margin-top:12px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+  }
+  .progress{
+    height:10px;
+    background:rgba(255,255,255,0.04);
+    border-radius:999px;
+    overflow:hidden;
+    margin-bottom:12px;
+  }
+  .progress > i{
+    display:block;
+    height:100%;
+    background:linear-gradient(90deg,var(--accent), #3b82f6);
+    width:0%;
+  }
+  .question-area{
+    display:flex;
+    gap:12px;
+    flex-direction:column;
+  }
+  .q-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .q-text{font-size:18px;margin:6px 0 10px;line-height:1.4}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .opt{
+    background:var(--glass);
+    padding:12px;
+    border-radius:10px;
+    cursor:pointer;
+    border:1px solid rgba(255,255,255,0.02);
+    transition:all .12s ease;
+    user-select:none;
+    font-size:15px;
+    text-align:left;
+  }
+  .opt:hover{transform:translateY(-3px)}
+  .opt.disabled{cursor:default;opacity:0.9;transform:none}
+  .opt.correct{border-color:rgba(22,163,74,0.18);box-shadow:0 6px 20px rgba(16,185,129,0.06);outline:2px solid rgba(22,163,74,0.06)}
+  .opt.wrong{border-color:rgba(239,68,68,0.14);outline:2px solid rgba(239,68,68,0.04)}
+  .controls{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:10px}
+  .btn{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);
+    color:var(--muted);cursor:pointer;font-size:14px;
+  }
+  .btn.primary{background:linear-gradient(90deg,var(--accent), #3b82f6);color:#04132a;border:none}
+  .stat{font-size:13px;color:var(--muted)}
+  .result{
+    text-align:center;padding:18px;border-radius:10px;
+  }
+  .bigscore{font-size:44px;margin:6px 0}
+  .small{color:var(--muted);font-size:14px;margin-bottom:8px}
+  footer{margin-top:12px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  @media(max-width:700px){
+    .options{grid-template-columns:1fr}
+    .q-text{font-size:17px}
+    .bigscore{font-size:34px}
+    body{padding:12px}
+    .container{padding:14px}
+    .btn{padding:10px 10px;font-size:15px}
+  }
+</style>
+</head>
+<body>
+  <div class="container" role="application" aria-label="Programlama Temelleri Quiz">
+    <header>
+      <div>
+        <h1>Programlama Temelleri Quiz</h1>
+        <div class="meta">Konu seti: operatörler, akış şeması, veri tipleri, C++ temel komutları</div>
+      </div>
+      <div class="meta">Toplam soru: <span id="totalCount">0</span> — Zorluk: Normal</div>
+    </header>
+
+    <div class="card" id="quizCard">
+      <div class="progress" aria-hidden="true"><i id="progBar"></i></div>
+
+      <div class="question-area" id="mainArea">
+        <div class="q-top">
+          <div class="stat">Soru <span id="qIndex">1</span>/<span id="qTotal">1</span></div>
+          <div class="stat" id="topicLabel">Konu</div>
+        </div>
+
+        <div class="q-text" id="qText">Soru metni buraya gelecek</div>
+
+        <div class="options" id="opts" role="list"></div>
+
+        <div class="controls">
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn" id="prevBtn" aria-label="Önceki">Geri</button>
+            <button class="btn" id="nextBtn" aria-label="Sonraki">Sonraki</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="stat">Doğru: <span id="correctCount">0</span></div>
+            <div class="stat">Yanlış: <span id="wrongCount">0</span></div>
+            <button class="btn" id="restartBtn" aria-label="Yeniden Başlat">Yeniden Başlat</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultArea" style="display:none" class="result">
+        <div class="small">Test tamamlandı</div>
+        <div class="bigscore" id="finalScore">0</div>
+        <div class="small">Doğru: <strong id="finalCorrect">0</strong> &nbsp; | &nbsp; Yanlış: <strong id="finalWrong">0</strong></div>
+        <div style="margin-top:12px">
+          <button class="btn primary" id="tryAgain">Tekrar Çöz</button>
+        </div>
+      </div>
+
+    </div>
+
+    <footer>
+      <div class="meta">Hazırlayan: Yago için otomatik soru seti</div>
+      <div class="meta">İpucu: Cevabı seçtikten sonra Sonraki'ye bas.</div>
+    </footer>
+  </div>
+
+<script>
+// 38-question quiz (single file, Netlify-ready as index.html)
+// Questions: balanced across requested topics
+const questions = [
+  // 1-3 Mantıksal operatörler (3)
+  {topic:"Mantıksal operatörler", q:"C++'ta 've' (AND) işlemini hangi operatör temsil eder?", options:["||","&&","!","&"], answer:1},
+  {topic:"Mantıksal operatörler", q:"'Veya' (OR) operatörü C++'ta hangisidir?", options:["&&","||","|","^"], answer:1},
+  {topic:"Mantıksal operatörler", q:"Mantıksal 'değil' (NOT) operatörü aşağıdakilerden hangisidir?", options:["!","~","not","!="], answer:0},
+
+  // 4-8 Aritmetik operatörler (5)
+  {topic:"Aritmetik operatörler", q:"C++'ta iki tamsayının bölümünden kalanını veren operatör hangisidir?", options:["/","%","//","mod()"], answer:1},
+  {topic:"Aritmetik operatörler", q:"Çarpma operatörü nasıl yazılır?", options:["x","*","mul()","·"], answer:1},
+  {topic:"Aritmetik operatörler", q:"Toplama operatörü aşağıdakilerden hangisidir?", options:["plus","+","add()","++"], answer:1},
+  {topic:"Aritmetik operatörler", q:"Çıkarma işlemi hangi operatör ile gösterilir?", options:["-","--","sub","<>"], answer:0},
+  {topic:"Aritmetik operatörler", q:"Bölme operatörü C++'ta hangisidir?", options:["div","/","%","\\\\"], answer:1},
+
+  // 9-15 Akış şeması şekilleri (7)
+  {topic:"Akış şeması", q:"Akış şemasında başlangıç veya bitiş için kullanılan şekil genelde hangisidir?", options:["Dikdörtgen","Oval/Elips","Eşkenar dörtgen","Paralelkenar"], answer:1},
+  {topic:"Akış şeması", q:"İşlem (örneğin atama) hangi şekille gösterilir?", options:["Paralelkenar","Eşkenar dörtgen","Dikdörtgen","Daire"], answer:2},
+  {topic:"Akış şeması", q:"Karar (if/koşul) hangi şekille gösterilir?", options:["Oval","Eşkenar dörtgen (romb)","Paralelkenar","Çift çizgili dikdörtgen"], answer:1},
+  {topic:"Akış şeması", q:"Girdi/çıktı (input/output) işlemi hangi şekille gösterilir?", options:["Paralelkenar","Dikdörtgen","Oval","Daire"], answer:0},
+  {topic:"Akış şeması", q:"Akış yönünü belirtmek için kullanılan öğe hangisidir?", options:["Oklar","Renk kodları","Daireler","İkonlar"], answer:0},
+  {topic:"Akış şeması", q:"Büyük şemalarda sayfalar arası bağlantı için kullanılan küçük gösterge nedir?", options:["Connector (küçük daire)","Eşkenar dörtgen","Oval","Çizgi"], answer:0},
+  {topic:"Akış şeması", q:"Alt program / fonksiyon hangi şekille gösterilir?", options:["Çift çizgili dikdörtgen","Dikdörtgen","Paralelkenar","Yamuk"], answer:0},
+
+  // 16-17 return 0 (2)
+  {topic:"return 0", q:"int main() içinde 'return 0;' ne anlama gelir?", options:["Program hatayla bitti","Program başarılı şekilde bitti","Belleği sıfırlar","Derleyici uyarısıdır"], answer:1},
+  {topic:"return 0", q:"'return 0;' yerine farklı bir değer döndürmenin etkisi nedir?", options:["İşletim sistemine dönüş kodu verir","Programın hızını değiştirir","Belleği artırır","Hiçbir etkisi yoktur"], answer:0},
+
+  // 18-20 ++/-- (3)
+  {topic:"Artırma/Azaltma", q:"i++ ve ++i arasındaki temel fark nedir?", options:["i++ önce artırır sonra kullanır","i++ önce kullanır sonra artırır","Her ikisi aynı","++i hata verir"], answer:1},
+  {topic:"Artırma/Azaltma", q:"--i ifadesi ne yapar?", options:["Artırır","Azaltır","Sabit bırakır","Silme işlemi yapar"], answer:1},
+  {topic:"Artırma/Azaltma", q:"Aşağıdakilerden hangisi değeri bir arttırma operatördür?", options:["--","+=","++","-="], answer:2},
+
+  // 21-25 Kaçış karakterleri (5)
+  {topic:"Kaçış karakterleri", q:"Yeni satıra geçmeyi sağlayan kaçış karakteri hangisidir?", options:["\\t","\\n","\\\\","\\r"], answer:1},
+  {topic:"Kaçış karakterleri", q:"Sekme (tab) kaçış karakteri hangisidir?", options:["\\t","\\b","\\f","\\v"], answer:0},
+  {topic:"Kaçış karakterleri", q:"String içinde ters eğik çizgi yazmak için hangi kaçış kullanılır?", options:["\\\\","\\/","\\s","\\0"], answer:0},
+  {topic:"Kaçış karakterleri", q:"Çift tırnak karakterini string içinde göstermek için hangisi kullanılır?", options:["\\'","\\\"","\\n","\\t"], answer:1},
+  {topic:"Kaçış karakterleri", q:"Tek tırnak karakterini char içinde göstermek için hangisi kullanılır?", options:["\\\"","\\'","\\n","\\\\"], answer:1},
+
+  // 26-31 Bellek ölçü birimleri (6)
+  {topic:"Bellek ölçü birimleri", q:"1 byte kaç bittir?", options:["4 bit","8 bit","16 bit","32 bit"], answer:1},
+  {topic:"Bellek ölçü birimleri", q:"Byte'dan sonra gelen (daha büyük) birim hangisidir?", options:["bit","KB","nibble","bitbyte"], answer:1},
+  {topic:"Bellek ölçü birimleri", q:"1 KB genelde kaç byte olarak kabul edilir?", options:["~1000","~512","~1024","~2048"], answer:2},
+  {topic:"Bellek ölçü birimleri", q:"1 GB genelde kaç MB olarak kabul edilir?", options:["~100","~512","~1024","~2048"], answer:2},
+  {topic:"Bellek ölçü birimleri", q:"MB'dan sonra gelen birim hangisidir?", options:["Byte","KB","GB","bit"], answer:2},
+  {topic:"Bellek ölçü birimleri", q:"Terabyte (TB) genelde hangi seviyedir?", options:["KB seviyesi","GB üstü","bit seviyesi","aynı seviye MB"], answer:1},
+
+  // 32-33 using namespace std (2)
+  {topic:"using namespace std", q:"'using namespace std;' ne işe yarar?", options:["std öğelerini doğrudan kullanmaya izin verir","Programı hızlandırır","Derleyici hatalarını gizler","Sadece cout için geçerlidir"], answer:0},
+  {topic:"using namespace std", q:"using namespace std; kullanılmazsa ne yapmak gerekir?", options:["std:: prefix eklemek","Program çalışmaz","Derleyici kapanır","cout kullanılamaz"], answer:0},
+
+  // 34-36 cin ve cout (3)
+  {topic:"cin/cout", q:"'cin' ne iş yapar?", options:["Çıktı verir","Girdi alır (klavyeden)","Dosya açar","Yorum ekler"], answer:1},
+  {topic:"cin/cout", q:"'cout' ne yapar?", options:["Konsola veri yazdırır","Konsoldan okur","Programı sonlandırır","Belleği yönetir"], answer:0},
+  {topic:"cin/cout", q:"cin >> x; ifadesinde '>>' operatörü neyi temsil eder?", options:["Sağ kaydırma bit operatörü","Girdi yönlendirmesi (okuma)","Çıktı yönlendirmesi","Mantıksal operatör"], answer:1},
+
+  // 37 int main (1)
+  {topic:"int main", q:"int main() fonksiyonunun program içindeki rolü nedir?", options:["Başlangıç noktasıdır; int dönüş işletim sistemine iletilir","Belleği ayarlar","Derleyici talimatıdır","Yorum satırıdır"], answer:0},
+
+  // 38-42 Veri tipleri (5) - will trim to 38 total
+  {topic:"Veri tipleri", q:"Hangisi tam sayı tipi için kullanılır?", options:["float","double","int","char"], answer:2},
+  {topic:"Veri tipleri", q:"Ondalıklı sayılar için uygun tip hangisidir?", options:["int","char","float","bool"], answer:2},
+  {topic:"Veri tipleri", q:"Tek karakteri saklamak için hangi tip kullanılır?", options:["string","char","int","double"], answer:1},
+  {topic:"Veri tipleri", q:"Çift duyarlılıklı ondalık sayılar için tercih edilen tip hangisidir?", options:["double","float","int","long"], answer:0},
+  {topic:"Veri tipleri", q:"Doğru/yanlış bilgisi saklamak için hangi tip kullanılır?", options:["string","char","int","bool"], answer:3}
+];
+
+questions.length = 38;
+
+let current = 0;
+let score = 0;
+let correctCount = 0;
+let wrongCount = 0;
+const total = questions.length;
+
+// UI refs
+const qIndexEl = document.getElementById('qIndex');
+const qTotalEl = document.getElementById('qTotal');
+const qTextEl = document.getElementById('qText');
+const optsEl = document.getElementById('opts');
+const progBar = document.getElementById('progBar');
+const topicLabel = document.getElementById('topicLabel');
+const totalCount = document.getElementById('totalCount');
+const correctEl = document.getElementById('correctCount');
+const wrongEl = document.getElementById('wrongCount');
+const resultArea = document.getElementById('resultArea');
+const mainArea = document.getElementById('mainArea');
+const finalScore = document.getElementById('finalScore');
+const finalCorrect = document.getElementById('finalCorrect');
+const finalWrong = document.getElementById('finalWrong');
+
+totalCount.textContent = total;
+qTotalEl.textContent = total;
+
+function renderQuestion(idx){
+  const item = questions[idx];
+  qIndexEl.textContent = idx + 1;
+  qTextEl.textContent = item.q;
+  topicLabel.textContent = item.topic;
+  optsEl.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    const label = String.fromCharCode(65 + i) + ') ';
+    btn.textContent = label + opt;
+    btn.setAttribute('data-index', i);
+    btn.addEventListener('click', onSelect);
+    optsEl.appendChild(btn);
+  });
+  updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function updateProgress(){
+  const pct = Math.round(((current)/total) * 100);
+  progBar.style.width = pct + '%';
+}
+
+function disableOptions(){
+  const nodes = optsEl.querySelectorAll('.opt');
+  nodes.forEach(n => {
+    n.classList.add('disabled');
+    n.removeEventListener('click', onSelect);
+  });
+}
+
+function onSelect(e){
+  const chosen = Number(e.currentTarget.getAttribute('data-index'));
+  const q = questions[current];
+  disableOptions();
+  const nodes = optsEl.querySelectorAll('.opt');
+  if(chosen === q.answer){
+    e.currentTarget.classList.add('correct');
+    score += 1;
+    correctCount += 1;
+    correctEl.textContent = correctCount;
+  } else {
+    e.currentTarget.classList.add('wrong');
+    wrongCount += 1;
+    wrongEl.textContent = wrongCount;
+    const correctNode = Array.from(nodes).find(n => Number(n.getAttribute('data-index')) === q.answer);
+    if(correctNode) correctNode.classList.add('correct');
+  }
+}
+
+document.getElementById('nextBtn').addEventListener('click', () => {
+  current++;
+  if(current >= total){
+    showResult();
+  } else {
+    renderQuestion(current);
+  }
+});
+
+document.getElementById('prevBtn').addEventListener('click', () => {
+  if(current > 0){
+    current--;
+    renderQuestion(current);
+  }
+});
+
+document.getElementById('restartBtn').addEventListener('click', resetQuiz);
+document.getElementById('tryAgain').addEventListener('click', resetQuiz);
+
+function showResult(){
+  mainArea.style.display = 'none';
+  resultArea.style.display = 'block';
+  finalScore.textContent = correctCount + ' / ' + total;
+  finalCorrect.textContent = correctCount;
+  finalWrong.textContent = wrongCount;
+  progBar.style.width = '100%';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function resetQuiz(){
+  current = 0; score = 0; correctCount = 0; wrongCount = 0;
+  correctEl.textContent = 0; wrongEl.textContent = 0;
+  mainArea.style.display = 'block';
+  resultArea.style.display = 'none';
+  renderQuestion(0);
+}
+
+// initialize
+renderQuestion(0);
+</script>
+</body>
+</html>
